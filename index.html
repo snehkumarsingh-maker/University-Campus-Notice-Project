@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Notice Aggregator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body { background: #f4f6f8; color: #222; padding-bottom: 30px; }
+
+    /* Login with Campus Gradient Background */
+    .login-wrap { 
+      min-height: 100vh; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      padding: 15px;
+      background: linear-gradient(135deg, #7c2d12 0%, #ea580c 50%, #fb923c 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .login-wrap::before, .login-wrap::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+    .login-wrap::before {
+      width: 450px;
+      height: 450px;
+      top: -120px;
+      left: -100px;
+    }
+    .login-wrap::after {
+      width: 350px;
+      height: 350px;
+      bottom: -80px;
+      right: -80px;
+    }
+    .login-card { 
+      width: 100%; 
+      max-width: 370px; 
+      background: rgba(255, 255, 255, 0.96); 
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.4); 
+      border-radius: 12px; 
+      padding: 24px; 
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+      position: relative;
+      z-index: 1;
+    }
+    .login-card h1 { font-size: 22px; color: #ea580c; margin-bottom: 4px; }
+    .sub { font-size: 13px; color: #666; margin-bottom: 14px; }
+    .demo-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-size: 12px; }
+    .demo-btns { display: flex; gap: 8px; margin-top: 6px; }
+
+    /* Header & Layout */
+    header { background: #fff; border-bottom: 1px solid #ddd; padding: 12px 20px; }
+    .header-inner, main { max-width: 950px; margin: 0 auto; }
+    .header-inner { display: flex; justify-content: space-between; align-items: center; }
+    .header-inner h1 { font-size: 18px; color: #ea580c; }
+    main { margin-top: 20px; padding: 0 15px; display: grid; gap: 16px; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .stat-card, .panel { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 14px; }
+    .stat-card span { font-size: 12px; color: #666; display: block; }
+    .stat-card strong { font-size: 22px; color: #ea580c; }
+
+    .workspace { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; align-items: start; }
+    .workspace.student-view { grid-template-columns: 1fr; }
+    h2 { font-size: 16px; margin-bottom: 10px; }
+
+    /* Inputs & Buttons */
+    label { display: block; font-size: 12px; font-weight: bold; margin: 8px 0 4px; }
+    input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 5px; font-size: 13px; }
+    textarea { height: 65px; }
+    .btn { padding: 8px 12px; border: none; border-radius: 5px; cursor: pointer; font-size: 13px; font-weight: bold; background: #ea580c; color: #fff; }
+    .btn:hover { background: #c2410c; }
+    .btn-outline { background: #fff; color: #222; border: 1px solid #ccc; }
+    .btn-outline:hover { background: #f9fafb; }
+    .btn-sm { padding: 4px 8px; font-size: 12px; }
+    .row { display: flex; gap: 8px; margin-top: 12px; }
+
+    .msg { padding: 8px; border-radius: 5px; font-size: 12px; margin-bottom: 10px; display: none; }
+    .error { display: block; background: #fee2e2; color: #991b1b; }
+    .success { display: block; background: #dcfce7; color: #166534; }
+
+    /* Filters & Cards */
+    .filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .notice-list { display: grid; gap: 10px; }
+    .card { border: 1px solid #ddd; border-radius: 6px; padding: 12px; background: #fafafa; }
+    .card-top, .card-bottom { display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: bold; background: #fff7ed; color: #ea580c; }
+    .meta { font-size: 12px; color: #666; margin: 4px 0; }
+    .card p { font-size: 13px; margin: 8px 0; }
+    .card-bottom { border-top: 1px solid #ddd; padding-top: 8px; }
+    .card-bottom select { width: auto; padding: 4px; font-size: 12px; }
+
+    @media (max-width: 700px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      .workspace, .filters { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Screen -->
+  <div id="loginScreen" class="login-wrap">
+    <div class="login-card">
+      <h1>Campus NoticeHub Login</h1>
+      <p class="sub">Student &amp; Faculty Portal</p>
+
+      <div class="demo-box">
+        <strong>Demo Auto-Fill:</strong>
+        <div class="demo-btns">
+          <button type="button" id="btnStudentDemo" class="btn btn-outline btn-sm" style="flex:1">Student Demo</button>
+          <button type="button" id="btnFacultyDemo" class="btn btn-outline btn-sm" style="flex:1">Faculty Demo</button>
+        </div>
+      </div>
+
+      <div id="loginMsg" class="msg"></div>
+
+      <label for="role">Role</label>
+      <select id="role">
+        <option value="student">Student</option>
+        <option value="faculty">Faculty</option>
+      </select>
+
+      <label for="regId">ID</label>
+      <input id="regId" type="text" value="12611594" autocomplete="off" />
+
+      <label for="password">Password</label>
+      <input id="password" type="password" value="Lpu@098" autocomplete="new-password" />
+
+      <div class="row">
+        <button type="button" id="btnLogin" class="btn" style="width:100%">Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="appScreen" style="display:none;">
+    <header>
+      <div class="header-inner">
+        <div>
+          <h1>Campus Notice's</h1>
+          <p class="meta">Logged in as <strong id="userDisplay"></strong></p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="doLogout()">Logout</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="stats">
+        <div class="stat-card"><span>Total</span><strong id="statTotal">0</strong></div>
+        <div class="stat-card"><span>New</span><strong id="statNew">0</strong></div>
+        <div class="stat-card"><span>In Progress</span><strong id="statProgress">0</strong></div>
+        <div class="stat-card"><span>Completed</span><strong id="statDone">0</strong></div>
+      </div>
+
+      <div id="workspace" class="workspace">
+        <!-- Faculty Add/Edit Panel -->
+        <div id="formPanel" class="panel">
+          <h2 id="formHeading">Add Notice</h2>
+          <div id="formMsg" class="msg"></div>
+          <input type="hidden" id="editIndex" value="-1" />
+
+          <label>Title *</label>
+          <input id="title" type="text" placeholder="e.g., Practical Datesheet" />
+
+          <label>Category *</label>
+          <select id="category">
+            <option value="">Select Category</option>
+            <option value="Academic">Academic</option>
+            <option value="Exams">Exams</option>
+            <option value="Placements">Placements</option>
+            <option value="Events">Events</option>
+            <option value="Hostel">Hostel</option>
+          </select>
+
+          <label>Department *</label>
+          <input id="department" type="text" placeholder="e.g., Exam Cell" />
+
+          <label>Deadline *</label>
+          <input id="deadline" type="date" />
+
+          <label>Details *</label>
+          <textarea id="details" placeholder="Enter details..."></textarea>
+
+          <div class="row">
+            <button type="button" class="btn" id="saveBtn" onclick="saveNotice()">Save</button>
+            <button type="button" class="btn btn-outline" id="cancelBtn" style="display:none" onclick="resetForm()">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Notice Feed -->
+        <div class="panel">
+          <h2>Campus Notices</h2>
+          <div class="filters">
+            <input id="searchBox" type="text" placeholder="Search..." oninput="renderNotices()" />
+            <select id="filterCat" onchange="renderNotices()">
+              <option value="All">All Categories</option>
+              <option value="Academic">Academic</option>
+              <option value="Exams">Exams</option>
+              <option value="Placements">Placements</option>
+              <option value="Events">Events</option>
+              <option value="Hostel">Hostel</option>
+            </select>
+            <select id="filterStatus" onchange="renderNotices()">
+              <option value="All">All Status</option>
+              <option value="New">New</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+          <div id="noticeList" class="notice-list"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    var currentRole = "student";
+
+    var notices = [
+      { title: "End-Term Practical Seating Plan", category: "Exams", department: "Exam Cell · Block 32", deadline: "2026-11-25", status: "New", details: "Download seating slip from UMS and report 20 mins early." },
+      { title: "Placement Drive Registration", category: "Placements", department: "Career Services · Block 34", deadline: "2026-11-27", status: "In Progress", details: "Upload updated resume PDF on UMS before 5:00 PM." },
+      { title: "Open Elective Choice Filling", category: "Academic", department: "Academic Affairs · Block 30", deadline: "2026-11-30", status: "Completed", details: "Submit 3 ranked elective preferences on UMS." }
+    ];
+
+    function autoFill(selectedRole) {
+      var roleSelect = document.getElementById("role");
+      var regInput = document.getElementById("regId");
+      var passInput = document.getElementById("password");
+      var msgBox = document.getElementById("loginMsg");
+
+      roleSelect.value = selectedRole;
+      msgBox.className = "msg";
+      msgBox.textContent = "";
+
+      if (selectedRole === "faculty") {
+        regInput.value = "RK425";
+        passInput.value = "Prof@000";
+      } else {
+        regInput.value = "12611594";
+        passInput.value = "Lpu@098";
+      }
+    }
+
+    function doLogin() {
+      var role = document.getElementById("role").value;
+      var id = document.getElementById("regId").value.trim().toUpperCase();
+      var pass = document.getElementById("password").value.trim();
+      var msg = document.getElementById("loginMsg");
+
+      var okStudent = (role === "student" && id === "12611594" && pass === "Lpu@098");
+      var okFaculty = (role === "faculty" && id === "RK425" && pass === "Prof@000");
+
+      if (!okStudent && !okFaculty) {
+        msg.textContent = "Wrong ID or Password. Click a Demo button.";
+        msg.className = "msg error";
+        return;
+      }
+
+      currentRole = role;
+      msg.className = "msg";
+      document.getElementById("userDisplay").textContent = id + " (" + role.toUpperCase() + ")";
+      document.getElementById("formPanel").style.display = (role === "faculty") ? "block" : "none";
+      document.getElementById("workspace").className = (role === "faculty") ? "workspace" : "workspace student-view";
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("appScreen").style.display = "block";
+      renderNotices();
+    }
+
+    function doLogout() {
+      document.getElementById("appScreen").style.display = "none";
+      document.getElementById("loginScreen").style.display = "flex";
+      autoFill("student");
+    }
+
+    function showMsg(text, type) {
+      var msg = document.getElementById("formMsg");
+      msg.textContent = text;
+      msg.className = "msg " + type;
+    }
+
+    function renderNotices() {
+      var search = document.getElementById("searchBox").value.toLowerCase();
+      var cat = document.getElementById("filterCat").value;
+      var status = document.getElementById("filterStatus").value;
+      var html = "";
+      var counts = { total: notices.length, New: 0, "In Progress": 0, Completed: 0 };
+
+      for (var i = 0; i < notices.length; i++) {
+        var n = notices[i];
+        counts[n.status]++;
+
+        var matchText = n.title.toLowerCase().indexOf(search) !== -1 || n.department.toLowerCase().indexOf(search) !== -1;
+        var matchCat = (cat === "All" || n.category === cat);
+        var matchStatus = (status === "All" || n.status === status);
+
+        if (matchText && matchCat && matchStatus) {
+          var statusControl = '<span class="meta">Status: <strong>' + n.status + '</strong></span>';
+          var actions = '<span class="meta">Read-Only View</span>';
+
+          if (currentRole === "faculty") {
+            statusControl = '<select onchange="changeStatus(' + i + ', this.value)">' +
+              '<option value="New"' + (n.status === "New" ? " selected" : "") + '>New</option>' +
+              '<option value="In Progress"' + (n.status === "In Progress" ? " selected" : "") + '>In Progress</option>' +
+              '<option value="Completed"' + (n.status === "Completed" ? " selected" : "") + '>Completed</option>' +
+            '</select>';
+            actions = '<div><button type="button" class="btn btn-outline btn-sm" onclick="editNotice(' + i + ')">Edit</button> ' +
+                      '<button type="button" class="btn btn-outline btn-sm" onclick="deleteNotice(' + i + ')">Delete</button></div>';
+          }
+
+          html += '<div class="card">' +
+            '<div class="card-top"><span class="badge">' + n.category + ' · ' + n.status + '</span><span class="meta">Due: ' + n.deadline + '</span></div>' +
+            '<h3>' + n.title + '</h3>' +
+            '<div class="meta">' + n.department + '</div>' +
+            '<p>' + n.details + '</p>' +
+            '<div class="card-bottom">' +
+              statusControl + actions +
+            '</div></div>';
+        }
+      }
+
+      document.getElementById("noticeList").innerHTML = html || '<p class="meta">No notices found.</p>';
+      document.getElementById("statTotal").textContent = counts.total;
+      document.getElementById("statNew").textContent = counts["New"];
+      document.getElementById("statProgress").textContent = counts["In Progress"];
+      document.getElementById("statDone").textContent = counts["Completed"];
+    }
+
+    function saveNotice() {
+      if (currentRole !== "faculty") return;
+
+      var title = document.getElementById("title").value.trim();
+      var category = document.getElementById("category").value;
+      var department = document.getElementById("department").value.trim();
+      var deadline = document.getElementById("deadline").value;
+      var details = document.getElementById("details").value.trim();
+      var idx = Number(document.getElementById("editIndex").value);
+
+      if (!title || !category || !department || !deadline || !details) {
+        showMsg("Please fill all required fields.", "error");
+        return;
+      }
+
+      var item = { title: title, category: category, department: department, deadline: deadline, status: "New", details: details };
+      if (idx >= 0) {
+        item.status = notices[idx].status;
+        notices[idx] = item;
+        showMsg("Notice updated!", "success");
+      } else {
+        notices.unshift(item);
+        showMsg("Notice added!", "success");
+      }
+      resetForm();
+      renderNotices();
+    }
+
+    function changeStatus(i, val) {
+      if (currentRole !== "faculty") return;
+      notices[i].status = val;
+      renderNotices();
+    }
+
+    function editNotice(i) {
+      if (currentRole !== "faculty") return;
+      var n = notices[i];
+      document.getElementById("editIndex").value = i;
+      document.getElementById("title").value = n.title;
+      document.getElementById("category").value = n.category;
+      document.getElementById("department").value = n.department;
+      document.getElementById("deadline").value = n.deadline;
+      document.getElementById("details").value = n.details;
+      document.getElementById("formHeading").textContent = "Edit Notice";
+      document.getElementById("saveBtn").textContent = "Update";
+      document.getElementById("cancelBtn").style.display = "inline-block";
+    }
+
+    function deleteNotice(i) {
+      if (currentRole !== "faculty") return;
+      notices.splice(i, 1);
+      renderNotices();
+      showMsg("Notice deleted.", "success");
+    }
+
+    function resetForm() {
+      document.getElementById("editIndex").value = "-1";
+      document.getElementById("title").value = "";
+      document.getElementById("category").value = "";
+      document.getElementById("department").value = "";
+      document.getElementById("deadline").value = "";
+      document.getElementById("details").value = "";
+      document.getElementById("formHeading").textContent = "Add Notice";
+      document.getElementById("saveBtn").textContent = "Save";
+      document.getElementById("cancelBtn").style.display = "none";
+    }
+
+    // Attach clean event listeners after DOM loads
+    document.addEventListener("DOMContentLoaded", function() {
+      document.getElementById("btnStudentDemo").addEventListener("click", function() {
+        autoFill("student");
+      });
+      document.getElementById("btnFacultyDemo").addEventListener("click", function() {
+        autoFill("faculty");
+      });
+      document.getElementById("role").addEventListener("change", function() {
+        autoFill(this.value);
+      });
+      document.getElementById("btnLogin").addEventListener("click", doLogin);
+    });
+  </script>
+</body>
+</html>
